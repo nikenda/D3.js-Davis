@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Superstore Radial Tree</title>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+
+<style>
+
+body{
+    margin:0;
+    overflow:hidden;
+    font-family: 'Segoe UI', sans-serif;
+    background:
+    radial-gradient(circle at center,
+    #12001f 0%,
+    #090014 40%,
+    #030008 100%);
+}
+
+/* TITLE */
+.title{
+    position:absolute;
+    top:20px;
+    width:100%;
+    text-align:center;
+    color:#ff71ce;
+    font-size:38px;
+    font-weight:bold;
+    letter-spacing:3px;
+
+    text-shadow:
+    0 0 10px #ff71ce,
+    0 0 20px #ff71ce,
+    0 0 40px #ff71ce;
+}
+
+.subtitle{
+    position:absolute;
+    top:75px;
+    width:100%;
+    text-align:center;
+    color:#8be9fd;
+    font-size:16px;
+
+    text-shadow:
+    0 0 8px #8be9fd;
+}
+
+/* SVG */
+svg{
+    width:100vw;
+    height:100vh;
+}
+
+/* LINKS */
+.link{
+    fill:none;
+    stroke:rgba(255,255,255,0.25);
+    stroke-width:1.8px;
+}
+
+/* NODE */
+.node circle{
+    transition:0.3s;
+    cursor:pointer;
+}
+
+.node circle:hover{
+    r:11;
+    filter:brightness(1.5);
+}
+
+/* TEXT */
+.node text{
+    fill:white;
+    font-size:12px;
+
+    text-shadow:
+    0 0 8px rgba(255,255,255,0.8);
+}
+
+/* TOOLTIP */
+.tooltip{
+    position:absolute;
+    background:rgba(15,15,25,0.95);
+    border:1px solid #ff71ce;
+    color:white;
+    padding:10px 14px;
+    border-radius:12px;
+    opacity:0;
+    pointer-events:none;
+    transition:0.2s;
+
+    box-shadow:
+    0 0 10px #ff71ce,
+    0 0 20px rgba(255,113,206,0.5);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="title">
+SUPERSTORE
+</div>
+
+<div class="subtitle">
+RADIAL TREE DIAGRAM • D3.JS
+</div>
+
+<div class="tooltip"></div>
+
+<svg></svg>
+
+<script>
+
+const width = window.innerWidth;
+const height = window.innerHeight;
+const radius = width / 4.2;
+
+const svg = d3.select("svg")
+.append("g")
+.attr("transform", `translate(${width/2},${height/2 + 40})`);
+
+const tooltip = d3.select(".tooltip");
+
+fetch("data.json")
+.then(res => res.json())
+.then(data => {
+
+    const root = d3.hierarchy(data);
+
+    const tree = d3.tree()
+    .size([2 * Math.PI, radius]);
+
+    tree(root);
+
+    /* LINKS */
+    svg.selectAll(".link")
+    .data(root.links())
+    .enter()
+    .append("path")
+    .attr("class","link")
+    .attr("d",
+        d3.linkRadial()
+        .angle(d => d.x)
+        .radius(d => d.y)
+    );
+
+    /* NODE */
+    const node = svg.selectAll(".node")
+    .data(root.descendants())
+    .enter()
+    .append("g")
+    .attr("class","node")
+    .attr("transform", d => `
+        rotate(${d.x * 180 / Math.PI - 90})
+        translate(${d.y},0)
+    `);
+
+    /* COLOR */
+    function getColor(depth){
+
+        if(depth === 0) return "#ff4fd8"; // center
+        if(depth === 1) return "#ff71ce"; // year
+        if(depth === 2) return "#9d7dff"; // quarter
+        return "#ffb86c"; // category
+    }
+
+    /* CIRCLE */
+    node.append("circle")
+    .attr("r", d => 5 + (3 - d.depth))
+    .attr("fill", d => getColor(d.depth))
+    .style("filter", d => `
+        drop-shadow(0 0 8px ${getColor(d.depth)})
+        drop-shadow(0 0 16px ${getColor(d.depth)})
+    `)
+
+    .on("mousemove", (event,d)=>{
+
+        tooltip
+        .style("opacity",1)
+
+        .html(`
+            <b>${d.data.name}</b><br>
+            Hierarchy Level : ${d.depth}
+        `)
+
+        .style("left",(event.pageX + 15)+"px")
+        .style("top",(event.pageY - 20)+"px");
+
+    })
+
+    .on("mouseout",()=>{
+
+        tooltip.style("opacity",0);
+
+    });
+
+    /* TEXT */
+    node.append("text")
+    .attr("dy","0.31em")
+
+    .attr("x", d => d.x < Math.PI ? 14 : -14)
+
+    .attr("text-anchor",
+        d => d.x < Math.PI ? "start" : "end"
+    )
+
+    .attr("transform",
+        d => d.x >= Math.PI ? "rotate(180)" : null
+    )
+
+    .text(d => d.data.name);
+
+});
+
+</script>
+
+</body>
+</html>
